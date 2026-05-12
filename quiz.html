@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Digital Skills Quiz</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',system-ui,sans-serif;
+  min-height:100vh;display:flex;align-items:flex-start;
+  justify-content:center;padding:32px 16px;
+  background:linear-gradient(135deg,#0f0c29 0%,#302b63 50%,#24243e 100%);
+  position:relative;overflow-x:hidden;
+}
+body::before,body::after{
+  content:'';position:fixed;border-radius:50%;
+  filter:blur(80px);opacity:.35;
+  animation:blob 8s ease-in-out infinite alternate;
+  pointer-events:none;z-index:0;
+}
+body::before{width:520px;height:520px;background:radial-gradient(circle,#7c3aed,#4f46e5);top:-120px;left:-120px}
+body::after{width:420px;height:420px;background:radial-gradient(circle,#ec4899,#f59e0b);bottom:-100px;right:-100px;animation-delay:-4s}
+@keyframes blob{0%{transform:translate(0,0) scale(1)}100%{transform:translate(40px,40px) scale(1.12)}}
+.orb{position:fixed;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#06b6d4,#3b82f6);filter:blur(90px);opacity:.2;top:40%;left:50%;transform:translate(-50%,-50%);animation:blob 10s ease-in-out infinite alternate;animation-delay:-2s;pointer-events:none;z-index:0}
+.grid-overlay{position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.card{position:relative;z-index:1;background:#fff;border-radius:18px;box-shadow:0 4px 40px rgba(0,0,0,.3);width:100%;max-width:760px;overflow:hidden}
+.header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:28px 32px 22px}
+.header h1{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.header p{font-size:.9rem;opacity:.8}
+.prog-wrap{height:6px;background:#e5e7eb}
+.prog-bar{height:6px;background:linear-gradient(90deg,#4f46e5,#7c3aed);transition:width .35s ease;width:0%}
+.body{padding:32px}
+.q-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+.q-num{font-size:.8rem;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px}
+.q-type{font-size:.75rem;background:#ede9fe;color:#5b21b6;padding:3px 10px;border-radius:20px;font-weight:600}
+.q-text{font-size:1.05rem;font-weight:700;color:#111827;line-height:1.6;margin-bottom:20px}
+
+/* MC */
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice{display:flex;align-items:flex-start;gap:14px;padding:13px 16px;border:2px solid #e5e7eb;border-radius:12px;cursor:pointer;transition:border-color .18s,background .18s;background:#fafafa;user-select:none}
+.choice:hover{border-color:#a5b4fc;background:#f5f3ff}
+.choice.picked{border-color:#4f46e5;background:#eef2ff}
+.choice-lbl{width:30px;height:30px;border-radius:50%;background:#e5e7eb;color:#374151;font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:background .18s,color .18s}
+.choice.picked .choice-lbl{background:#4f46e5;color:#fff}
+.choice-text{font-size:.93rem;color:#374151;line-height:1.45}
+.multi-hint{font-size:.78rem;color:#7c3aed;font-weight:600;margin-bottom:12px;background:#ede9fe;display:inline-block;padding:3px 12px;border-radius:20px}
+
+/* True/False */
+.tf-list{display:flex;flex-direction:column;gap:10px}
+.tf-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border:2px solid #e5e7eb;border-radius:12px;background:#fafafa}
+.tf-stmt{flex:1;font-size:.9rem;color:#374151;min-width:180px;line-height:1.45}
+.tf-btns{display:flex;gap:8px;flex-shrink:0}
+.tf-btn{padding:6px 16px;border:2px solid #e5e7eb;border-radius:8px;background:#fff;font-size:.82rem;font-weight:700;cursor:pointer;transition:all .15s}
+.tf-btn:hover{border-color:#a5b4fc;background:#f5f3ff}
+.tf-btn.pt{border-color:#059669;background:#ecfdf5;color:#059669}
+.tf-btn.pf{border-color:#dc2626;background:#fef2f2;color:#dc2626}
+
+/* Appropriate/Inappropriate */
+.ai-btn.pa{border-color:#059669;background:#ecfdf5;color:#059669}
+.ai-btn.pi{border-color:#dc2626;background:#fef2f2;color:#dc2626}
+
+/* Matching */
+.match-intro{font-size:.82rem;color:#6b7280;margin-bottom:14px;font-style:italic}
+.match-rows{display:flex;flex-direction:column;gap:10px}
+.match-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.match-term{flex:1;min-width:160px;padding:11px 14px;background:#f3f4f6;border-radius:10px;font-weight:600;font-size:.88rem;color:#1f2937;border:2px solid #e5e7eb;line-height:1.4}
+.match-arrow{color:#9ca3af;font-size:1.1rem;flex-shrink:0}
+.match-select{flex:1;min-width:160px;padding:11px 14px;border:2px solid #e5e7eb;border-radius:10px;font-size:.88rem;background:#fafafa;color:#374151;cursor:pointer;outline:none;transition:border-color .18s;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.match-select:focus{border-color:#4f46e5}
+.match-select.filled{border-color:#4f46e5;background-color:#eef2ff}
+
+/* Nav */
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:28px;gap:10px}
+.btn{padding:11px 26px;border:none;border-radius:10px;font-size:.95rem;font-weight:600;cursor:pointer;transition:all .18s}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn-prev{background:#f3f4f6;color:#374151}
+.btn-prev:not(:disabled):hover{background:#e5e7eb}
+.btn-next{background:#4f46e5;color:#fff}
+.btn-next:not(:disabled):hover{background:#4338ca}
+.btn-finish{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff}
+.btn-finish:hover{opacity:.9}
+.dots{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:320px}
+.dot{width:8px;height:8px;border-radius:50%;background:#d1d5db;transition:all .2s;flex-shrink:0}
+.dot.done{background:#4f46e5}
+.dot.current{background:#7c3aed;transform:scale(1.5)}
+
+/* Result */
+.result{display:none;padding:40px 32px;text-align:center}
+.res-icon{font-size:4rem;margin-bottom:12px}
+.res-title{font-size:1.7rem;font-weight:800;color:#111827;margin-bottom:6px}
+.res-sub{color:#6b7280;font-size:.95rem;margin-bottom:24px}
+.grade-pill{display:inline-block;padding:8px 36px;border-radius:50px;font-size:1.3rem;font-weight:800;margin-bottom:28px;letter-spacing:1px}
+.grade-A{background:linear-gradient(135deg,#10b981,#34d399);color:#fff}
+.grade-B{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff}
+.grade-C{background:linear-gradient(135deg,#ef4444,#f87171);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.stat{background:#f9fafb;border:2px solid #e5e7eb;border-radius:14px;padding:16px 8px}
+.stat-val{font-size:1.8rem;font-weight:800;color:#4f46e5}
+.stat-lbl{font-size:.72rem;color:#9ca3af;text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+.btn-restart{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;padding:13px 40px;font-size:1rem;border-radius:12px;border:none;cursor:pointer;font-weight:700;transition:opacity .18s}
+.btn-restart:hover{opacity:.88}
+
+/* ── Feedback banner ── */
+.feedback{
+  margin-top:18px;padding:14px 18px;border-radius:12px;
+  display:flex;align-items:flex-start;gap:12px;
+  font-size:.93rem;line-height:1.5;
+  animation:fadeIn .3s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.feedback.correct{background:#ecfdf5;border:2px solid #6ee7b7;color:#065f46}
+.feedback.wrong{background:#fef2f2;border:2px solid #fca5a5;color:#7f1d1d}
+.fb-icon{font-size:1.4rem;flex-shrink:0;margin-top:1px}
+.fb-body strong{display:block;font-size:1rem;margin-bottom:4px}
+.fb-body .fb-detail{font-size:.85rem;opacity:.85}
+
+/* dot colors for correct/wrong */
+.dot.correct{background:#10b981}
+.dot.wrong{background:#ef4444}
+
+@media(max-width:520px){
+  .body{padding:20px 16px}.header{padding:20px 16px 16px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .match-row{flex-direction:column;align-items:stretch}.match-arrow{display:none}
+  .tf-row{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="grid-overlay"></div>
+<div class="orb"></div>
+<div class="card">
+  <div class="header">
+    <h1>📝 Digital Skills Quiz</h1>
+    <p>Answer all 80 questions, then click Finish Quiz to see your results.</p>
+  </div>
+  <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
+  <div class="body" id="quizScreen">
+    <div class="q-meta">
+      <span class="q-num" id="qNum"></span>
+      <span class="q-type" id="qType"></span>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div id="qArea"></div>
+    <div class="nav">
+      <button class="btn btn-prev" id="btnPrev" onclick="go(-1)">← Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn btn-next" id="btnNext" onclick="go(1)">Next →</button>
+    </div>
+  </div>
+  <div class="result" id="resultScreen">
+    <div class="res-icon" id="resIcon"></div>
+    <div class="res-title" id="resTitle"></div>
+    <div class="res-sub" id="resSub"></div>
+    <div class="grade-pill" id="resPill"></div>
+    <div class="stats" id="resStats"></div>
+    <button class="btn-restart" onclick="restart()">🔄 Qayta boshlash</button>
+  </div>
+</div>
+<script>
+// t: mc=single choice, multi=multiple choice, tf=true/false, ai=appropriate/inappropriate, match=matching
+const Q=[
+// Q1 - Matching
+{t:"match",q:"Move each password management practice to its matching benefit.",
+p:[
+  {t:"Adds an extra safety layer beyond passwords",a:"Enabling two-factor authentication"},
+  {t:"Keeps passwords safe in one locked place",a:"Using a password manager"},
+  {t:"Keeps account protected against new threats",a:"Regularly updating passwords"},
+  {t:"Stops unauthorized access if one site using that password is hacked",a:"Creating unique passwords"}
+],
+ch:["Enabling two-factor authentication","Using a password manager","Regularly updating passwords","Creating unique passwords"]},
+
+// Q2 - MC
+{t:"mc",q:"You are designing a presentation for a client. The client wants all slides to have the same background, font, and color scheme. Which feature should you use to maintain a uniform look across all slides?",
+o:["Slide Master","Layout","Design Ideas","Backgrounds"],c:0},
+
+// Q3 - MC
+{t:"mc",q:"You need input from your team on a draft policy by tomorrow. Team members are in different time zones and may reply at different times. The file is too large to send as an attachment, and you want everyone's feedback stored together. Which platform should you use?",
+o:["Individual instant messages to each teammate with the file compressed and attached","A shared cloud document that allows team members to review and annotate in one location","A private team chat channel post with the file uploaded and comments collected in the message thread","A group video meeting scheduled for later today to discuss the draft live"],c:1},
+
+// Q4 - Multi (2)
+{t:"multi",q:"Which two tools enable multiple people to edit the same document online at the same time? (Choose 2)",
+o:["Google Docs","Acrobat Reader","Notepad","Microsoft 365"],c:[0,3],n:2},
+
+// Q5 - Multi (2)
+{t:"multi",q:"Which two settings improve accessibility for users with visual impairments? (Choose 2)",
+o:["Using screen magnifier","Increasing the refresh rate","Disabling notifications","Enabling high-contrast mode"],c:[0,3],n:2},
+
+// Q6 - Matching
+{t:"match",q:"Move each accessibility feature to its corresponding user need.",
+p:[
+  {t:"Operate the computer with limited hand mobility or dexterity",a:"Voice control"},
+  {t:"Improve typing accuracy for users with low vision",a:"Large-print keyboard"},
+  {t:"Reduce neck/back strain and accommodate seated, standing, or wheelchair users",a:"Adjustable height desk"},
+  {t:"Improve on-screen readability for users with low vision or visual fatigue",a:"Screen magnifier"}
+],
+ch:["Voice control","Large-print keyboard","Adjustable height desk","Screen magnifier"]},
+
+// Q7 - TF
+{t:"tf",q:"For each of the four statements about filtering search results, select True or False.",
+s:["Filters can include date, file type, and region","Filters guarantee accurate information","Filters help organize results based on user needs","Removing filters narrows search results"],
+c:["True","False","True","False"]},
+
+// Q8 - Matching (choices reused)
+{t:"match",q:"Move each editing approach to its characteristic. (Approaches may be used more than once.)",
+p:[
+  {t:"Minor typing delays may occur when several people type in the same paragraph at the same time",a:"Synchronous"},
+  {t:"Teammates edit offline and later upload different versions that must be merged",a:"Asynchronous"},
+  {t:"A reliable internet connection is needed so multiple users can edit a shared document",a:"Synchronous"},
+  {t:"Contributors post suggestions which the file owner accepts or rejects after review",a:"Asynchronous"}
+],
+ch:["Synchronous","Asynchronous"]},
+
+// Q9 - MC
+{t:"mc",q:"A heat advisory has been issued. You need to confirm whether your city's cooling centers are open this evening and find the nearest location. Which online resource is the authoritative source of information?",
+o:["Local news article covering the heat wave with reader comments","Private neighborhood social app post from last summer listing facilities and hours","City emergency alerts page with live status and an official locations map","Third-party business directory page for a nearby community center"],c:2},
+
+// Q10 - TF
+{t:"tf",q:"For each of the three statements about creating and managing digital identities, select True or False.",
+s:["Your professional digital identity shows your skills to possible employers or coworkers","One digital identity is enough for all online tasks, both personal and work","Using the same password for your work and personal accounts is easier and safer"],
+c:["True","False","False"]},
+
+// Q11 - Matching
+{t:"match",q:"Move each factor to its description.",
+p:[
+  {t:"Information relates to the topic",a:"Relevance"},
+  {t:"Information is correct and supported by evidence",a:"Accuracy"},
+  {t:"Source is trustworthy and authoritative",a:"Credibility"},
+  {t:"Content favors one perspective",a:"Bias"}
+],
+ch:["Relevance","Accuracy","Credibility","Bias"]},
+
+// Q12 - TF
+{t:"tf",q:"For each of the four statements about tracking changes in a document, select True or False.",
+s:["Track Changes can show insertions and deletions","Track Changes is used to apply consistent formatting","Track Changes automatically accepts all edits","Track Changes highlights edits made by different users"],
+c:["True","True","False","False"]},
+
+// Q13 - TF
+{t:"tf",q:"For each of the four statements about calendar event reminders, select True or False.",
+s:["You can customize an event's reminder time","You can set multiple reminders for a single event","You can set a different reminder time for each attendee","Reminders can be sent by email or pop-up alerts"],
+c:["True","True","False","True"]},
+
+// Q14 - MC
+{t:"mc",q:"Your team is updating a public computer lab to better follow universal hardware design. Which choice supports universal design principles for the widest range of users?",
+o:["Replace one PC with a special workstation reserved for users with disabilities","Add high-DPI gaming mice to every station for faster pointing","Install height-adjustable desks and adjustable monitor arms at all workstations","Post a sign that assistance is available upon request"],c:2},
+
+// Q15 - TF
+{t:"tf",q:"For each of the four statements about cloud computing, select True or False.",
+s:["Cloud computing supports scalability of resources","Cloud computing requires all applications to be installed locally","Cloud computing allows users to access resources over the internet","Cloud computing eliminates the need for any internet connection"],
+c:["True","False","True","False"]},
+
+// Q16 - Multi (3)
+{t:"multi",q:"Which three practices help maintain speed and accuracy during routine typing and editing tasks? (Choose 3)",
+o:["Rest your palms on the keyboard's front edge while actively typing","Strike keys firmly to ensure each keystroke registers","Maintain a neutral wrist position with forearms roughly parallel to the floor","Use the Shift key for a single capital letter instead of toggling Caps Lock","Occasionally look down at the keyboard to confirm each key before pressing it","Place index fingers on F and J and return to the home row after reaching"],
+c:[2,3,5],n:3},
+
+// Q17 - MC
+{t:"mc",q:"Ten minutes after posting a rude public comment about a classmate on TikTok, you decide to privatize it, but others have already replied and shared it. Which outcome describes the risk that remains?",
+o:["The deleted comment cannot affect you or your classmate now that it has been removed","Screenshots and reshares may continue circulating, harming your reputation even after deletion","Your home internet service will automatically suspend your account for policy violations","People who replied must remove every reply per platform policy"],c:1},
+
+// Q18 - Multi (2)
+{t:"multi",q:"You are collaborating with a group of classmates and need to edit the same online document at the same time, and see who is making changes. Which two actions should you choose? (Choose 2)",
+o:["Share the document with your classmates as commenters via an online app","Share the document by attaching it to an email to your classmates","Share the document on a cloud storage service with version history and grant edit access","Share the document using an online app with co-authoring and notation","Share the document as an exported PDF using your cloud storage"],
+c:[2,3],n:2},
+
+// Q19 - TF
+{t:"tf",q:"For each of the three statements about assessing bias, select True or False.",
+s:["Researching the author's affiliations can uncover potential bias","Neutral content avoids presenting multiple viewpoints","Biased content often uses emotional language"],
+c:["True","False","True"]},
+
+// Q20 - TF
+{t:"tf",q:"For each of the four statements about internet commerce, select True or False.",
+s:["A restaurant delivery order is only a good, not a service","A downloadable movie you can watch offline at any time after purchase is a digital good","A cloud backup subscription is a service because you pay for ongoing access rather than owning a product","Renting a video in an app for 48 hours is a service because you pay for temporary access"],
+c:["False","True","True","True"]},
+
+// Q21 - AI (Appropriate/Inappropriate)
+{t:"ai",q:"Your class is planning a fundraiser. You are in charge of emailing people to ask for donations. For each action, select Appropriate or Inappropriate.",
+s:["Using all caps for emphasis","Sharing confidential information","Responding promptly to questions","Keeping messages concise and relevant"],
+c:["Inappropriate","Inappropriate","Appropriate","Appropriate"]},
+
+// Q22 - TF
+{t:"tf",q:"For each of the four statements about email etiquette, select True or False.",
+s:["Use professional greetings","Proofread before sending","Use a clear subject line","Mark the emails you send to your teacher as important"],
+c:["True","True","True","False"]},
+
+// Q23 - MC
+{t:"mc",q:"You installed a free game that sells extra items inside the app. The tablet is shared with younger siblings. Which setting enables you to reduce the risk of unwanted charges?",
+o:["Permit purchases without a password for 60 minutes","Store the card on the device for one-tap checkout","Disable marketing alerts about new in-game items","Require a password or fingerprint for every purchase"],c:3},
+
+// Q24 - TF
+{t:"tf",q:"For each of the four statements about online data collection, select True or False.",
+s:["Data collected online is typically stored on remote servers or cloud systems","Surveys can be distributed through email links","Screenshots are an effective way to collect structured data","Online forms can include text fields and multiple-choice questions"],
+c:["True","True","False","True"]},
+
+// Q25 - TF
+{t:"tf",q:"For each of the four statements about digital well-being, select True or False.",
+s:["When an online exchange becomes hostile, continuing to reply until the other person calms down is a healthy way to protect your well-being","Curating your feed by unfollowing or muting accounts that trigger anxiety is an appropriate self-care step and does not require a confrontation","Turning on a blue-light filter at night is an effective way to prevent sleep problems caused by habitual late-night social media use","Scheduling quiet hours or Do Not Disturb and limiting check-in times can reduce notification-driven stress without uninstalling apps"],
+c:["False","True","False","True"]},
+
+// Q26 - Matching
+{t:"match",q:"Move each spreadsheet function to the task you would use it for.",
+p:[
+  {t:"Return the number of cells in a range that contain numeric values",a:"COUNT"},
+  {t:"Calculate the mean of a list of test scores",a:"AVERAGE"},
+  {t:"Identify the single highest value in a sales column",a:"MAX"},
+  {t:"Insert a total for B2:B15 using a one-click command",a:"AutoSum (SUM)"}
+],
+ch:["COUNT","AVERAGE","MAX","AutoSum (SUM)"]},
+
+// Q27 - Matching
+{t:"match",q:"Move each technology concept to its description.",
+p:[
+  {t:"Uses technology to perform tasks without human input",a:"Automation"},
+  {t:"Provides resources over the internet",a:"Cloud computing"},
+  {t:"Predicts and finishes words as you type",a:"Autocomplete"},
+  {t:"Finds and fixes grammatical and spelling errors",a:"Autocorrect"}
+],
+ch:["Automation","Cloud computing","Autocomplete","Autocorrect"]},
+
+// Q28 - TF
+{t:"tf",q:"For each of the four statements about meeting etiquette, select True or False.",
+s:["In small-team update meetings, giving a brief status, noting blocking issues, and stating next steps respects teammates' time","In large meetings, staying muted when not speaking and using Raise Hand or the Q&A tool as the host requests helps keep discussion orderly","For asynchronous review of a shared draft, downloading your own copy and emailing edits back later keeps feedback centralized","In a public webinar, screen sharing without being asked shows engagement and is appropriate"],
+c:["True","True","False","False"]},
+
+// Q29 - Multi (2)
+{t:"multi",q:"Which two actions apply digital etiquette when reviewing a shared draft asynchronously? (Choose 2)",
+o:["Tag multiple stakeholders across unrelated sections to get more attention","Use comments with @mentions to ask clarifying questions where issues appear","Turn on Suggesting/Track Changes so edits are visible and attributed","Download a personal copy, make edits privately, and email it back later","Rewrite sections directly in the main text without explanation to save time"],
+c:[1,2],n:2},
+
+// Q30 - TF
+{t:"tf",q:"For each of the three statements about refining search results, select True or False.",
+s:["Adding keyword synonyms improves accuracy","Applying filters like date and region can make results more relevant","Using broad terms increases result precision"],
+c:["False","True","False"]},
+
+// Q31 - MC
+{t:"mc",q:"Why should you compress a folder into a ZIP file before emailing it?",
+o:["It automatically encrypts the contents with strong security","It makes every file inside editable by anyone, even without the software installed","It reduces the total size and combines many items into one attachment","It improves image quality in the files"],c:2},
+
+// Q32 - Multi (2)
+{t:"multi",q:"Which two practices improve clarity and response rate when composing a work email to request a quick decision? (Choose 2)",
+o:["Copy all department members to increase visibility","Provide a long background section before the request","Write a specific subject line that summarizes the action needed","Put the decision and due date in the first sentence","Use multiple colors and fonts to emphasize urgency"],
+c:[2,3],n:2},
+
+// Q33 - MC
+{t:"mc",q:"During a two-hour study block, you feel FOMO as classmates post live updates about a campus event. Which action reduces FOMO while protecting focus?",
+o:["Leave notifications on but lower the volume so alerts are less noticeable","Enable Focus/Do Not Disturb for the study block and schedule a 5-minute check at the midpoint","Keep group chats open on a second screen to glance at between problems","Turn on push notifications for event posts to avoid missing anything important"],c:1},
+
+// Q34 - Matching
+{t:"match",q:"Move each principle of digital etiquette to its example.",
+p:[
+  {t:"Not sharing private client data",a:"Confidentiality"},
+  {t:"Replying to messages within agreed timeframes",a:"Timeliness"},
+  {t:"Avoiding acronyms in professional emails",a:"Clarity"},
+  {t:"Scheduling meetings considering time zones",a:"Cultural sensitivity"}
+],
+ch:["Confidentiality","Timeliness","Clarity","Cultural sensitivity"]},
+
+// Q35 - TF
+{t:"tf",q:"For each of the four statements about sound adjustments, select True or False.",
+s:["Mono audio combines stereo channels into one","Balance control adjusts the distribution of sound between speakers","Volume control changes the overall loudness of audio","Equalizer settings can fix uneven sound between left and right speakers"],
+c:["True","True","True","False"]},
+
+// Q36 - Multi (2)
+{t:"multi",q:"Which two settings enable device encryption on common desktop operating systems? (Choose 2)",
+o:["Airplane mode (device)","Windows Hello PIN (Windows)","Secure Boot (UEFI firmware)","FileVault (macOS)","BitLocker (Windows)"],
+c:[3,4],n:2},
+
+// Q37 - MC
+{t:"mc",q:"A user complains that the screen looks washed out after moving their laptop near a window. Which adjustment should be made to improve the display?",
+o:["Adjust gamma settings","Lower refresh rate","Increase brightness","Enable night mode"],c:2},
+
+// Q38 - Multi (2)
+{t:"multi",q:"Jordan encounters an unfamiliar feature in a new cloud-based project management tool while working on a tight deadline. Which two actions should Jordan take to increase digital competence? (Choose 2)",
+o:["Watch a video review of the tool on a popular tech channel to learn about its future","Ask a coworker for a quick explanation and rely on that guidance going forward","Post a question in an online community forum for the tool","Search for tutorials and user guides in the tool's help section"],
+c:[2,3],n:2},
+
+// Q39 - Multi (3)
+{t:"multi",q:"Which three practices improve your ability to find files later? (Choose 3)",
+o:["Include your initials in every file name so everyone knows they are yours","Use consistent, descriptive file names that reflect the file's content and context","Establish a predictable folder structure that mirrors your workflow","Apply available metadata, for example, tags or properties, to categorize files","Change the file extensions to .pdf so everyone can open it","Keep multiple versions with identical names and a date in the same folder"],
+c:[1,2,3],n:3},
+
+// Q40 - Multi (2)
+{t:"multi",q:"Which two features help protect your card details when paying online? (Choose 2)",
+o:["Using a private/incognito browser window while entering payment details","Bank-sent one-time passcodes to approve the transaction","Using a virtual credit card number that is temporary","A 'secure site' badge or padlock image displayed near the payment form","Saving your card in your store account settings"],
+c:[1,2],n:2},
+
+// Q41 - MC
+{t:"mc",q:"Which Microsoft 365 tool integrates chat, video meetings, and shared files for team collaboration?",
+o:["Outlook","SharePoint","Teams","OneDrive"],c:2},
+
+// Q42 - Matching
+{t:"match",q:"Move each verification step to its purpose.",
+p:[
+  {t:"Indicates reliability",a:"Analyze domain type"},
+  {t:"Ensures timeliness",a:"Review publication date"},
+  {t:"Confirms expertise",a:"Check author credentials"},
+  {t:"Validates accuracy",a:"Cross-reference sources"}
+],
+ch:["Analyze domain type","Review publication date","Check author credentials","Cross-reference sources"]},
+
+// Q43 - Multi (2)
+{t:"multi",q:"Priya needs to create a custom chart type not explained in the basic guide. Which two actions should Priya take to increase digital competence? (Choose 2)",
+o:["Experiment with the tool's settings until the custom chart looks correct","Use a similar chart type from the basic guide and hope it meets the project's needs","Search for a user-created tutorial video on a video-sharing platform","Post a question in the tool's official community forum asking for guidance on creating the custom chart"],
+c:[2,3],n:2},
+
+// Q44 - Matching (choices reused)
+{t:"match",q:"Move each editing approach to its characteristic. (Approaches may be used more than once.)",
+p:[
+  {t:"The cursors of other users are visible while you are editing",a:"Synchronous"},
+  {t:"Everyone sees updates as they happen on the same file",a:"Synchronous"},
+  {t:"Team members work on their own copies and submit changes later",a:"Asynchronous"},
+  {t:"Changes are merged after review using comments or tracked changes",a:"Asynchronous"}
+],
+ch:["Synchronous","Asynchronous"]},
+
+// Q45 - Multi (2)
+{t:"multi",q:"Which two actions can confirm a successful printer connection? (Choose 2)",
+o:["Checking the printer queue for pending jobs","Selecting 'Set as default printer'","Printing a test page","Restarting the computer"],
+c:[0,2],n:2},
+
+// Q46 - TF
+{t:"tf",q:"For each of the three statements about device security, select True or False.",
+s:["It is safe to plug in an unknown USB flash drive as long as you don't open any files from it","A charge-only cable will protect your device from data risks when using a public USB charging station","You should block camera access until you confirm that a new app is legitimate and actually needs the camera"],
+c:["False","True","True"]},
+
+// Q47 - TF
+{t:"tf",q:"For each of the three statements about verifying online information, select True or False.",
+s:["Checking the publication date helps determine relevance","Cross-referencing with other reliable sources can confirm accuracy","The number of social media shares is a good indicator of truthfulness"],
+c:["True","True","False"]},
+
+// Q48 - TF
+{t:"tf",q:"For each of the four statements about file management, select True or False.",
+s:["Version history lets you view or restore an earlier saved version of a file","Uploading a new file to replace an old one automatically removes the old file's version history","Compressing multiple files into a ZIP file makes them easier to upload","Compressing a video into a ZIP file reduces the audio and visual quality"],
+c:["True","False","True","False"]},
+
+// Q49 - MC
+{t:"mc",q:"You are making a sales brochure for your company, and the image you want to use is labeled Creative Commons, For Non-Commercial Use, Requires Attribution (CC BY-NC). What should you do?",
+o:["Use the image if the brochure will be free to download","Use the image without making edits","Don't use the image and find something else","Use with credit because the image is allowed for business"],c:2},
+
+// Q50 - TF
+{t:"tf",q:"For each of the four statements about filling out online forms, select True or False.",
+s:["Required fields must be completed before submission","Forms may include CAPTCHA for security","Forms can include file upload options","Submitting a form automatically saves a copy to your local drive or email"],
+c:["True","True","True","False"]},
+
+// Q51 - Multi (2)
+{t:"multi",q:"You need to track, collect, and manage feedback in a shared draft without creating conflicting copies. Which two actions should you choose? (Choose 2)",
+o:["Have each reviewer use Suggesting/Track Changes in their own copy and email it back","Turn off version history to reduce file clutter","Move feedback into group chat outside the document","Add comments with @mentions in the shared document","Enable Suggesting/Track Changes to label edits by user"],
+c:[3,4],n:2},
+
+// Q52 - TF
+{t:"tf",q:"For each of the four statements about computer components, select True or False.",
+s:["The CPU is an output device that shows information to users","A GPU is a processing device that handles pictures and graphics","Processing devices change input data into useful output","RAM is a processing device because it stores data for a short time"],
+c:["False","True","True","False"]},
+
+// Q53 - MC
+{t:"mc",q:"Which option protects a file by requiring authentication before access?",
+o:["Add a password that is required to open the file","Limit editing to tracked changes","Protect the document for comments only","Mark the file as Read-only"],c:0},
+
+// Q54 - TF
+{t:"tf",q:"For each of the three statements about creating and managing identities online, select True or False.",
+s:["Keeping personal views about hot topics away from your work online presence helps keep good digital boundaries","Having different email addresses for work and personal use is a good way to manage multiple digital identities","Making different usernames for work sites and personal sites is too hard and not needed"],
+c:["False","True","False"]},
+
+// Q55 - Matching
+{t:"match",q:"Move each hardware feature to its primarily inclusive need it addresses.",
+p:[
+  {t:"Improve key visibility for users with low vision",a:"High-contrast, large-label keycaps"},
+  {t:"Allow private listening and volume adjustment",a:"Headsets with in-line volume control"},
+  {t:"Easier connection of peripherals; accommodate wheelchair users",a:"Front-mounted USB ports"},
+  {t:"Reduce glare/neck strain; positioning for different heights",a:"Monitors on adjustable arms"}
+],
+ch:["High-contrast, large-label keycaps","Headsets with in-line volume control","Front-mounted USB ports","Monitors on adjustable arms"]},
+
+// Q56 - Multi (2)
+{t:"multi",q:"You are creating a step-by-step guide for nontechnical community members who will print it at home. Which two actions should you do? (Choose 2)",
+o:["Add captions for your videos so the information is printed","Share the design source file (.psd) for editing","Use plain language and numbered steps","Export a printer-friendly PDF with high contrast"],
+c:[2,3],n:2},
+
+// Q57 - TF
+{t:"tf",q:"For each of the three statements about language and regional settings, select True or False.",
+s:["Regional settings can affect date and time formats","Language settings can be configured for individual user profiles","Changing the system language automatically translates all third-party apps"],
+c:["True","True","False"]},
+
+// Q58 - TF
+{t:"tf",q:"For each of the four statements about instant messaging in the workplace, select True or False.",
+s:["Respond with 'OK' to all messages","Keep messages short and relevant","Avoid sending messages outside work hours unless urgent","Use emojis and GIFs to replace words in formal communications"],
+c:["False","True","True","False"]},
+
+// Q59 - TF
+{t:"tf",q:"For each of the four statements about digital etiquette in a large video meeting, select True or False.",
+s:["Demonstrate good etiquette by testing your audio/video before the meeting starts","Mute your microphone when you are not speaking","Unmuting your microphone is better than using Q&A or chat tools to ask questions","Joining a session with a clear display name is an example of good digital etiquette"],
+c:["True","True","False","True"]},
+
+// Q60 - MC
+{t:"mc",q:"You are creating a company report. Your manager asks you to ensure all headings have the same font, size, and color, and that body text is consistent throughout. Which feature should you use?",
+o:["Paragraph spacing","Styles","Font color","Text effects"],c:1},
+
+// Q61 - TF
+{t:"tf",q:"For each of the four statements about cultural sensitivity online, select True or False.",
+s:["Be aware of time zone differences","Use humor to make everyone comfortable","Assume everyone celebrates the same holidays","Avoid stereotypes in communication"],
+c:["True","False","False","True"]},
+
+// Q62 - TF
+{t:"tf",q:"For each of the four statements about creating calendar events, select True or False.",
+s:["You can add a location for an event","You can schedule events for a recurring date and time","You can add links to a calendar event","You must delete an event to change its time"],
+c:["True","True","True","False"]},
+
+// Q63 - MC
+{t:"mc",q:"A person you met in an online study group forum avoids video calls, asks for gift cards, and pushes for personal details. What should you do?",
+o:["Send a small amount once to build trust, then ask for ID","Share limited personal data but decline any money requests","Move the conversation to a private app to talk one-on-one","Stop the conversation, block the account, and report it to the platform"],c:3},
+
+// Q64 - TF
+{t:"tf",q:"For each of the four statements about image editing, select True or False.",
+s:["Rotating an image 90 degrees clockwise produces the same result as flipping it horizontally","Exporting a JPEG at a higher compression level reduces file size with no impact on visual quality","Resizing an image with 'lock aspect ratio' prevents distortion","Increasing contrast can make a dim photo brighter, but overdoing it can lose detail"],
+c:["False","False","True","True"]},
+
+// Q65 - TF
+{t:"tf",q:"For each of the three statements about catfishing, select True or False.",
+s:["One example of catfishing is a legitimate-looking link that leads to a fake banking site for stealing users' passwords","Catfishing involves creating a fake online identity to gain trust and trick users out of money or personal information","You can check for possible catfishing by asking for a quick live video call and running a reverse image search on profile photos"],
+c:["False","True","True"]},
+
+// Q66 - MC
+{t:"mc",q:"Amira has been asked to create an interactive presentation using a new online tool for an upcoming client meeting due tomorrow. She has never used this tool before. Which action should Amira take?",
+o:["Ask a friend who has used similar tools to walk through the process over a call","Search for a blog article comparing multiple presentation tools to learn about trends","Post a question in a general tech discussion group and wait for responses","Complete the tool's quick-start tutorial provided in its help section"],c:3},
+
+// Q67 - TF
+{t:"tf",q:"For each of the four statements about automation, select True or False.",
+s:["Automation can be used for scheduled system backups","After initial setup, automation requires user input to function","Automation guarantees zero human oversight","Automation reduces the need for repetitive manual tasks"],
+c:["True","False","False","True"]},
+
+// Q68 - Multi (2)
+{t:"multi",q:"Which two consequences can result from posting hostile or insulting comments from your public account? (Choose 2)",
+o:["Loss of opportunities when schools or employers review your online presence","Automatic protection from platform moderation because the post is an opinion","Guaranteed increase in followers due to higher engagement","Account actions such as content removal or suspension under platform policies"],
+c:[0,3],n:2},
+
+// Q69 - TF
+{t:"tf",q:"For each of the four statements about structuring a document, select True or False.",
+s:["Applying built-in Heading styles enables the automated generation of a table of contents","To begin a new page at a specific point, insert a page break instead of pressing Enter repeatedly","Manually formatting each heading is the best approach if you may need to update all headings later","To add space between paragraphs consistently, adjust paragraph spacing settings rather than inserting empty lines"],
+c:["True","True","False","True"]},
+
+// Q70 - Matching
+{t:"match",q:"Move each feature to the benefit it provides.",
+p:[
+  {t:"Creates simulated versions of hardware or environments",a:"Virtualization"},
+  {t:"Stores files remotely for easy access",a:"Cloud storage"},
+  {t:"Improves text accuracy during typing",a:"Autocorrect"},
+  {t:"Reduces repetitive manual work",a:"Automation"}
+],
+ch:["Virtualization","Cloud storage","Autocorrect","Automation"]},
+
+// Q71 - Multi (2)
+{t:"multi",q:"Lena completed her first infographic and wants to improve her design skills for future assignments. Which two actions should Lena take? (Choose 2)",
+o:["Watch another tutorial on the design tool to learn additional features","Compare her infographic to examples she finds online and make changes based on what looks better","Ask a classmate or instructor for feedback on the infographic's design and usability","Post the infographic on social media to see how many likes it gets"],
+c:[0,2],n:2},
+
+// Q72 - MC
+{t:"mc",q:"You open a template file from a shared folder and see it is read-only. You need to add information and send it for approval within the next few minutes. Which action allows you to proceed?",
+o:["Make edits in the read-only file and rely on AutoSave to keep your changes","Use Save As to save a copy to a location you can edit, then continue working on that copy","Request edit access from the owner and wait for approval before you start editing","Rename the file to remove the read-only status so you can save over it"],c:1},
+
+// Q73 - MC
+{t:"mc",q:"To adjust the tonal balance of audio output — boosting bass or reducing treble — you should use the:",
+o:["Equalizer setting","Brightness setting","Spatial sound setting","Balance setting"],c:0},
+
+// Q74 - MC
+{t:"mc",q:"Which action mitigates risk when connecting untrusted portable media to a computer?",
+o:["Format the media to a common file system and then copy needed files","Temporarily turn off the firewall to allow the device to mount correctly","Open a few small files to check contents, then run a scan afterward","Disable AutoPlay/AutoRun and scan the media with up-to-date security software before opening files"],c:3},
+
+// Q75 - Multi (3)
+{t:"multi",q:"Which three actions are valid ways to recover an earlier version of a file? (Choose 3)",
+o:["Use your cloud storage service's version history for the file","Restore from a recent backup drive or backup service","Rename the file with an earlier date to revert its contents","Use your operating system's 'Previous versions' or file history feature","Change the file's Modified date/time in Properties to roll the contents back"],
+c:[0,1,3],n:3},
+
+// Q76 - Multi (2)
+{t:"multi",q:"Which two actions help prevent unwanted changes while still allowing people to view a shared document? (Choose 2)",
+o:["Set a password that is required to modify the file","Apply editing restrictions that allow comments only","Encrypt the file so a password is required to open it","Disable autosave in the application settings"],
+c:[0,1],n:2},
+
+// Q77 - TF
+{t:"tf",q:"For each of the four statements about printer concepts, select True or False.",
+s:["Inkjet printers use heat to fuse toner to paper","A default printer is the one automatically selected for print jobs","A successful printer connection can be confirmed by printing a test page","Laser printers use toner cartridges"],
+c:["False","True","True","True"]},
+
+// Q78 - TF
+{t:"tf",q:"For each of the three statements about content licensing, select True or False.",
+s:["Public domain content can be reused without license restrictions, though attribution is still a good practice","'NonCommercial' licenses allow use in company marketing materials if the materials are free to download","'NoDerivatives' licenses allow sharing exact copies but not distributing modified versions"],
+c:["True","False","True"]},
+
+// Q79 - TF
+{t:"tf",q:"For each of the four statements about digital devices and connections, select True or False.",
+s:["Ethernet cables use fiber optic technology to move data between devices","HDMI cables are only for audio and cannot carry video","USB Type-C cables can send both power and data at the same time","Thunderbolt connectors move data faster than USB-C connections"],
+c:["False","False","True","True"]},
+
+// Q80 - MC
+{t:"mc",q:"You need to send a one-page project update to a community group that reads on phones and only uses basic apps. Which format should you use?",
+o:["PowerPoint (.pptx) slide deck","Compact PDF document","JPEG screenshot of the file","Photoshop (.psd) source file"],c:1}
+];
+
+let cur=0, ans=Q.map(()=>null), checked=new Array(Q.length).fill(false);
+
+/* ── Fisher-Yates shuffle ── */
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+/* ── Shuffle question options/pairs on load ── */
+function shuffleQuestions(){
+  Q.forEach(q=>{
+    if(q.t==="mc"){
+      // remember correct option text, shuffle, find new index
+      const correctText=q.o[q.c];
+      q.o=shuffle(q.o);
+      q.c=q.o.indexOf(correctText);
+    }
+    else if(q.t==="multi"){
+      // remember correct option texts
+      const correctTexts=q.c.map(i=>q.o[i]);
+      q.o=shuffle(q.o);
+      q.c=correctTexts.map(t=>q.o.indexOf(t));
+    }
+    else if(q.t==="match"){
+      // shuffle both pairs order and choices list
+      q.p=shuffle(q.p);
+      q.ch=shuffle(q.ch);
+    }
+    else if(q.t==="tf"||q.t==="ai"){
+      // shuffle the statements together with their correct answers
+      const combined=q.s.map((s,i)=>({s,c:q.c[i]}));
+      const shuffled=shuffle(combined);
+      q.s=shuffled.map(x=>x.s);
+      q.c=shuffled.map(x=>x.c);
+    }
+    // yn (Yes/No) — no shuffle needed, only 2 fixed options
+  });
+}
+
+function init(){shuffleQuestions();buildDots();render()}
+
+function buildDots(){
+  const w=document.getElementById("dots");w.innerHTML="";
+  Q.forEach((_,i)=>{const d=document.createElement("div");d.className="dot";d.id="dot"+i;w.appendChild(d)})
+}
+
+function refreshDots(){
+  Q.forEach((_,i)=>{
+    const d=document.getElementById("dot"+i);
+    if(i===cur){d.className="dot current";return}
+    if(checked[i]){d.className="dot "+(score(i)?"correct":"wrong");return}
+    d.className="dot"+(isAns(i)?" done":"")
+  })
+}
+
+function isAns(i){
+  const q=Q[i],a=ans[i];
+  if(a===null||a===undefined)return false;
+  if(q.t==="match")return q.p.every((_,pi)=>a[pi]);
+  if(q.t==="tf"||q.t==="ai")return q.s.every((_,si)=>a[si]);
+  if(q.t==="multi")return Array.isArray(a)&&a.length>0;
+  return true
+}
+
+function typeLabel(t){
+  return t==="mc"?"Multiple Choice":t==="multi"?"Multiple Select":t==="tf"?"True / False":t==="ai"?"Appropriate / Inappropriate":"Matching"
+}
+
+/* ── triggerFeedback: called when Next is pressed ── */
+function triggerFeedback(){
+  if(!isAns(cur)||checked[cur])return;
+  checked[cur]=true;
+  refreshDots();
+  const area=document.getElementById("qArea");
+  const old=area.querySelector(".feedback");if(old)old.remove();
+  buildFeedbackEl(area);
+  lockInputs(area);
+}
+
+function buildFeedbackEl(area){
+  const q=Q[cur],ok=score(cur);
+  let correctText="";
+  if(q.t==="mc"){
+    const lbl=["A","B","C","D","E","F"];
+    correctText=`Correct answer: ${lbl[q.c]}. ${q.o[q.c]}`;
+  } else if(q.t==="multi"){
+    const lbl=["A","B","C","D","E","F"];
+    correctText=`Correct answers: ${q.c.map(i=>lbl[i]+". "+q.o[i]).join(" | ")}`;
+  } else if(q.t==="tf"||q.t==="ai"){
+    correctText=q.s.map((s,i)=>`"${s.length>55?s.slice(0,55)+"…":s}" → <b>${q.c[i]}</b>`).join("<br>");
+  } else if(q.t==="match"){
+    correctText=q.p.map(p=>`${p.t.length>45?p.t.slice(0,45)+"…":p.t} → <b>${p.a}</b>`).join("<br>");
+  }
+  const fb=document.createElement("div");
+  fb.className="feedback "+(ok?"correct":"wrong");
+  fb.innerHTML=`<div class="fb-icon">${ok?"✅":"❌"}</div>
+    <div class="fb-body">
+      <strong>${ok?"To'g'ri javob! 🎉":"Noto'g'ri javob 😕"}</strong>
+      <div class="fb-detail">${ok?"Barakalla, davom eting!":correctText}</div>
+    </div>`;
+  area.appendChild(fb);
+}
+
+/* kept for backward compat (called from render when checked[cur] already true) */
+function showFeedback(area){
+  const old=area.querySelector(".feedback");if(old)old.remove();
+  buildFeedbackEl(area);
+  lockInputs(area);
+}
+
+function lockInputs(area){
+  area.querySelectorAll(".choice,.yn-btn,.tf-btn,.ai-btn,.match-select").forEach(el=>{
+    el.style.pointerEvents="none";el.style.cursor="default"
+  })
+}
+
+function render(){
+  const q=Q[cur],tot=Q.length;
+  document.getElementById("progBar").style.width=`${((cur+1)/tot)*100}%`;
+  document.getElementById("qNum").textContent=`Question ${cur+1} of ${tot}`;
+  document.getElementById("qType").textContent=typeLabel(q.t);
+  document.getElementById("qText").textContent=q.q;
+  const area=document.getElementById("qArea");area.innerHTML="";
+
+  if(q.t==="mc")renderMC(q,area);
+  else if(q.t==="multi")renderMulti(q,area);
+  else if(q.t==="tf")renderTF(q,area);
+  else if(q.t==="ai")renderAI(q,area);
+  else renderMatch(q,area);
+
+  // If already answered and checked, show feedback (e.g. navigating back)
+  if(checked[cur]){
+    showFeedback(area);
+  }
+
+  document.getElementById("btnPrev").disabled=cur===0;
+  const bn=document.getElementById("btnNext");
+  if(cur===tot-1){
+    // oxirgi savol
+    if(checked[cur]){
+      bn.textContent="Finish Quiz ✔";bn.className="btn btn-finish";bn.onclick=finishQuiz;
+    } else {
+      bn.textContent="Check Answer →";bn.className="btn btn-next";
+      bn.onclick=()=>{if(isAns(cur)){triggerFeedback();bn.textContent="Finish Quiz ✔";bn.className="btn btn-finish";bn.onclick=finishQuiz}}
+    }
+  } else {
+    if(checked[cur]){
+      bn.textContent="Next →";bn.className="btn btn-next";bn.onclick=()=>go(1);
+    } else {
+      bn.textContent="Check Answer →";bn.className="btn btn-next";
+      bn.onclick=()=>go(1);
+    }
+  }
+  refreshDots()
+}
+
+function renderMC(q,area){
+  const w=document.createElement("div");w.className="choices";
+  const lbl=["A","B","C","D","E","F"];const sv=ans[cur];
+  q.o.forEach((opt,i)=>{
+    const d=document.createElement("div");
+    d.className="choice"+(sv===i?" picked":"");
+    d.innerHTML=`<div class="choice-lbl">${lbl[i]}</div><div class="choice-text">${opt}</div>`;
+    d.addEventListener("click",()=>{
+      if(checked[cur])return;
+      ans[cur]=i;
+      w.querySelectorAll(".choice").forEach((el,idx)=>{
+        el.className="choice"+(idx===i?" picked":"")
+      });
+    });
+    w.appendChild(d)
+  });
+  area.appendChild(w)
+}
+
+function renderMulti(q,area){
+  const hint=document.createElement("div");hint.className="multi-hint";
+  hint.textContent=`⚠️ Select ${q.n} answer${q.n>1?"s":""}`;area.appendChild(hint);
+  const w=document.createElement("div");w.className="choices";
+  const lbl=["A","B","C","D","E","F"];const sv=ans[cur]||[];
+  q.o.forEach((opt,i)=>{
+    const d=document.createElement("div");
+    d.className="choice"+(sv.includes(i)?" picked":"");
+    d.innerHTML=`<div class="choice-lbl">${lbl[i]}</div><div class="choice-text">${opt}</div>`;
+    d.addEventListener("click",()=>{
+      if(checked[cur])return;
+      let a=ans[cur]?[...ans[cur]]:[];
+      if(a.includes(i))a=a.filter(x=>x!==i);else if(a.length<q.n)a.push(i);
+      ans[cur]=a;
+      w.querySelectorAll(".choice").forEach((el,idx)=>{
+        el.className="choice"+(a.includes(idx)?" picked":"")
+      });
+    });
+    w.appendChild(d)
+  });
+  area.appendChild(w)
+}
+
+function renderTF(q,area){
+  const w=document.createElement("div");w.className="tf-list";const sv=ans[cur]||{};
+  q.s.forEach((stmt,si)=>{
+    const row=document.createElement("div");row.className="tf-row";
+    const txt=document.createElement("div");txt.className="tf-stmt";txt.textContent=stmt;
+    const btns=document.createElement("div");btns.className="tf-btns";
+    ["True","False"].forEach(val=>{
+      const b=document.createElement("button");
+      const picked=sv[si]===val;
+      b.className="tf-btn"+(picked?(val==="True"?" pt":" pf"):"");
+      b.textContent=val;
+      b.addEventListener("click",()=>{
+        if(checked[cur])return;
+        const a=ans[cur]?{...ans[cur]}:{};a[si]=val;ans[cur]=a;
+        btns.querySelectorAll(".tf-btn").forEach(btn=>{
+          btn.className="tf-btn"+(btn.textContent===val?(val==="True"?" pt":" pf"):"")
+        });
+      });
+      btns.appendChild(b)
+    });
+    row.appendChild(txt);row.appendChild(btns);w.appendChild(row)
+  });
+  area.appendChild(w)
+}
+
+function renderAI(q,area){
+  const w=document.createElement("div");w.className="tf-list";const sv=ans[cur]||{};
+  q.s.forEach((stmt,si)=>{
+    const row=document.createElement("div");row.className="tf-row";
+    const txt=document.createElement("div");txt.className="tf-stmt";txt.textContent=stmt;
+    const btns=document.createElement("div");btns.className="tf-btns";
+    ["Appropriate","Inappropriate"].forEach(val=>{
+      const b=document.createElement("button");
+      const picked=sv[si]===val;
+      b.className="tf-btn ai-btn"+(picked?(val==="Appropriate"?" pa":" pi"):"");
+      b.textContent=val==="Appropriate"?"✅ Appropriate":"❌ Inappropriate";
+      b.style.padding="6px 10px";
+      b.addEventListener("click",()=>{
+        if(checked[cur])return;
+        const a=ans[cur]?{...ans[cur]}:{};a[si]=val;ans[cur]=a;
+        btns.querySelectorAll(".ai-btn").forEach(btn=>{
+          const bv=btn.textContent.includes("Inappropriate")?"Inappropriate":"Appropriate";
+          btn.className="tf-btn ai-btn"+(bv===val?(val==="Appropriate"?" pa":" pi"):"")
+        });
+      });
+      btns.appendChild(b)
+    });
+    row.appendChild(txt);row.appendChild(btns);w.appendChild(row)
+  });
+  area.appendChild(w)
+}
+
+function renderMatch(q,area){
+  const intro=document.createElement("p");intro.className="match-intro";
+  intro.textContent="Select the correct match for each item on the left.";area.appendChild(intro);
+  const sv=ans[cur]||{};const rows=document.createElement("div");rows.className="match-rows";
+  q.p.forEach((pair,pi)=>{
+    const row=document.createElement("div");row.className="match-row";
+    const term=document.createElement("div");term.className="match-term";term.textContent=pair.t;
+    const arrow=document.createElement("span");arrow.className="match-arrow";arrow.textContent="→";
+    const sel=document.createElement("select");
+    sel.className="match-select"+(sv[pi]?" filled":"");
+    sel.innerHTML=`<option value="">-- Select --</option>`;
+    q.ch.forEach(c=>{
+      const opt=document.createElement("option");opt.value=c;opt.textContent=c;
+      if(sv[pi]===c)opt.selected=true;
+      sel.appendChild(opt)
+    });
+    sel.addEventListener("change",()=>{
+      if(checked[cur])return;
+      const a=ans[cur]?{...ans[cur]}:{};a[pi]=sel.value||null;ans[cur]=a;
+      sel.className="match-select"+(sel.value?" filled":"");
+      refreshDots();
+    });
+    row.appendChild(term);row.appendChild(arrow);row.appendChild(sel);rows.appendChild(row)
+  });
+  area.appendChild(rows)
+}
+
+function go(dir){
+  // Next bosilganda: avval feedback ko'rsat, keyin o't
+  if(dir===1 && isAns(cur) && !checked[cur]){
+    triggerFeedback();
+    return; // keyingi savolga o'tmaydi, faqat feedback chiqadi
+  }
+  // Feedback ko'rsatilgan bo'lsa yoki Back bosilsa — o'tish
+  const nx=cur+dir;
+  if(nx<0||nx>=Q.length)return;
+  cur=nx;render()
+}
+
+function score(i){
+  const q=Q[i],a=ans[i];
+  if(a===null||a===undefined)return false;
+  if(q.t==="mc")return a===q.c;
+  if(q.t==="multi")return Array.isArray(a)&&a.length===q.c.length&&q.c.every(x=>a.includes(x));
+  if(q.t==="tf"||q.t==="ai")return q.s.every((_,si)=>a[si]===q.c[si]);
+  if(q.t==="match")return q.p.every((pair,pi)=>a[pi]===pair.a);
+  return false
+}
+
+function finishQuiz(){
+  let cor=0;Q.forEach((_,i)=>{if(score(i))cor++});
+  const tot=Q.length,pct=Math.round((cor/tot)*100);
+  let grade,icon,title,sub,pillClass;
+  if(pct>=80){grade="A";icon="🏆";title="Ajoyib natija!";sub="Zo'r! Siz mavzuni juda yaxshi o'zlashtirgansiz.";pillClass="grade-A"}
+  else if(pct>=50){grade="B";icon="👍";title="Yaxshi natija!";sub="Yaxshi harakat. Biroz ko'proq mashq qilsangiz, a'lo bo'ladi.";pillClass="grade-B"}
+  else{grade="C";icon="📚";title="Ko'proq o'qish kerak";sub="Tushkunlikka tushmang — mavzuni qayta o'rganing va yana urinib ko'ring.";pillClass="grade-C"}
+  document.getElementById("resIcon").textContent=icon;
+  document.getElementById("resTitle").textContent=title;
+  document.getElementById("resSub").textContent=sub;
+  const pill=document.getElementById("resPill");
+  pill.textContent=`Baho: ${grade}`;pill.className=`grade-pill ${pillClass}`;
+  document.getElementById("resStats").innerHTML=`
+    <div class="stat"><div class="stat-val">${cor}</div><div class="stat-lbl">To'g'ri</div></div>
+    <div class="stat"><div class="stat-val">${tot-cor}</div><div class="stat-lbl">Noto'g'ri</div></div>
+    <div class="stat"><div class="stat-val">${tot}</div><div class="stat-lbl">Jami</div></div>
+    <div class="stat"><div class="stat-val">${pct}%</div><div class="stat-lbl">Foiz</div></div>`;
+  document.getElementById("quizScreen").style.display="none";
+  document.getElementById("resultScreen").style.display="block"
+}
+
+function restart(){
+  cur=0;ans=Q.map(()=>null);checked=new Array(Q.length).fill(false);
+  shuffleQuestions();
+  document.getElementById("quizScreen").style.display="block";
+  document.getElementById("resultScreen").style.display="none";
+  document.getElementById("progBar").style.width="0%";
+  buildDots();render()
+}
+
+init();
+</script>
+</body>
+</html>
